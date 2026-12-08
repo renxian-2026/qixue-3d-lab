@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    # 本地运行时可通过环境变量覆盖，默认值仅用于演示
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/qixue3d?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&autoReconnect=true}
+    username: ${DB_USER:qixue_demo}
+    password: ${DB_PASSWORD:CHANGE_ME}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      encoding: utf8          # 关键：Java 17 中文 Windows 默认 GBK，不声明会把 UTF-8 的 schema.sql 按GBK读入导致种子中文乱码
+      schema-locations: classpath:schema.sql
+      continue-on-error: true
+
+logging:
+  level:
+    root: INFO

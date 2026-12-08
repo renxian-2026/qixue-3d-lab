@@ -1,0 +1,148 @@
+/* ============================================================
+   启学三维 · 首页 NOBOOK 式改版样式（nb-* 前缀，避免与平台类冲突）
+   粒子首屏来自「重写」项目 HeroParticles.vue 的独立打包（assets/nb-hero.js）
+   ============================================================ */
+
+/* ---------- 粒子首屏 ---------- */
+.nb-hero{
+  position:relative;
+  min-height:calc(100vh - 76px);
+  min-height:calc(100svh - 76px);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:120px 0 72px;
+  overflow:hidden;
+  background:#000;
+  z-index:1;
+}
+/* 底部融入页面背景色（明亮主题下也能自然衔接） */
+.nb-hero::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:180px;
+  background:linear-gradient(to bottom,transparent,var(--bg));
+  pointer-events:none;z-index:2;
+}
+.hero-art{position:absolute;inset:0;overflow:hidden}
+.nb-hero-stars{
+  position:absolute;inset:-114px -8% auto -2.4%;
+  width:113%;height:1228px;object-fit:cover;
+  opacity:.26;mix-blend-mode:plus-lighter;pointer-events:none;
+}
+html[data-theme="light"] .nb-hero-stars{opacity:.14}
+.hero-particle-stage{
+  position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;transition:opacity 1.2s ease;pointer-events:none;
+}
+.hero-particle-stage::after{
+  content:'';position:absolute;
+  background:radial-gradient(circle,rgba(86,103,255,.16),transparent 66%);
+  filter:blur(30px);
+  top:8%;right:0;bottom:5%;left:42%;
+}
+.hero-particle-stage canvas{
+  position:relative;z-index:1;display:block;width:100%;height:100%;
+}
+.hero-art.is-particle-ready .hero-particle-stage{opacity:.66}
+html[data-theme="light"] .hero-art.is-particle-ready .hero-particle-stage{opacity:.5}
+/* WebGL 不可用时的静态降级 */
+.hero-art.is-fallback .hero-particle-stage::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(520px 320px at 72% 36%,rgba(122,231,255,.12),transparent 70%),
+    radial-gradient(620px 380px at 60% 60%,rgba(157,139,255,.12),transparent 70%),
+    radial-gradient(420px 260px at 82% 62%,rgba(255,158,216,.10),transparent 70%);
+}
+
+.nb-hero-copy{position:relative;z-index:3;width:100%}
+/* 首屏背景恒为深色星空（#000），明亮主题下同样锁定深色主题的文字色，避免黑底黑字 */
+html[data-theme="light"] .nb-hero-copy h1{color:#fff}
+html[data-theme="light"] .nb-hero-copy .kicker{color:rgba(255,255,255,.66)}
+html[data-theme="light"] .nb-hero-copy .sub{color:rgba(255,255,255,.66)}
+html[data-theme="light"] .nb-hero-copy .sj{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.72)}
+html[data-theme="light"] .nb-hero-scroll{color:rgba(255,255,255,.4)}
+html[data-theme="light"] .nb-hero .cta .btn.ghost{
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:rgba(255,255,255,.85);
+}
+.nb-hero-copy h1{
+  margin-top:20px;
+  font-size:clamp(40px,4.6vw,66px);
+  line-height:1.08;font-weight:800;letter-spacing:.01em;color:var(--ink);
+}
+.nb-hero-copy h1 span{display:block}
+.nb-hero-copy h1 .grad{
+  background:var(--iris);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.nb-hero-copy .sub{
+  margin-top:18px;font-size:16px;line-height:1.85;color:var(--dim);max-width:36em;
+}
+.nb-hero-copy .cta{margin-top:clamp(26px,4vh,44px)}
+.nb-hero-copy .sj-row{margin-top:26px}
+
+.nb-hero-scroll{
+  position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
+  z-index:3;display:flex;align-items:center;gap:8px;
+  color:var(--dimmer);font-size:12px;letter-spacing:.18em;
+  animation:nb-bob 2.4s ease-in-out infinite;pointer-events:none;
+}
+.nb-hero-scroll svg{opacity:.8}
+@keyframes nb-bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
+
+@media(max-width:760px){
+  .nb-hero{padding:96px 0 56px;min-height:calc(100svh - 64px)}
+  .hero-art.is-particle-ready .hero-particle-stage{opacity:.42}
+  .nb-hero-copy h1{font-size:clamp(30px,8.6vw,40px)}
+  .nb-hero-copy .sub{font-size:14px}
+  .nb-hero-scroll{display:none}
+}
+
+/* ---------- 滚动渐入（通用） ---------- */
+.nb-reveal{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.nb-reveal.is-in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  .nb-reveal{opacity:1;transform:none;transition:none}
+  .nb-hero-scroll{animation:none}
+}
+
+/* ---------- 实拍能力卡片 ---------- */
+.nb-shots{padding:88px 0 20px}
+.nb-shot-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;
+}
+.nb-shot{
+  position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:var(--glass);box-shadow:0 24px 60px rgba(0,0,0,.42);
+  transition:transform .3s var(--ease),border-color .3s;
+}
+.nb-shot:hover{transform:translateY(-6px);border-color:rgba(255,132,19,.45)}
+.nb-shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top center}
+.nb-shot figcaption{padding:16px 18px 18px;border-top:1px solid var(--line);background:var(--glass)}
+.nb-shot figcaption b{display:block;font-size:15.5px;color:var(--ink)}
+.nb-shot figcaption span{display:block;margin-top:6px;font-size:12.5px;line-height:1.75;color:var(--dim)}
+@media(max-width:980px){.nb-shot-grid{grid-template-columns:1fr;gap:16px}}
+
+/* ---------- 课件墙 ---------- */
+.nb-wall{padding:72px 0 8px;overflow:hidden}
+.nb-wall-head{text-align:center;margin-bottom:34px}
+.nb-wall-head h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+.nb-wall-head p{margin-top:10px;color:var(--dim);font-size:14px}
+.nb-wall-rows{display:flex;flex-direction:column;gap:14px;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);}
+.nb-wall-row{display:flex;width:max-content;gap:14px;animation:nb-wall-scroll 60s linear infinite;will-change:transform}
+.nb-wall-row.rev{animation-direction:reverse;animation-duration:74s}
+.nb-wall-rows:hover .nb-wall-row{animation-play-state:paused}
+@keyframes nb-wall-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.nb-wall-chip{
+  display:inline-flex;align-items:center;gap:10px;white-space:nowrap;
+  border:1px solid var(--line);border-radius:100px;padding:10px 18px;
+  background:var(--glass);color:var(--dim);font-size:13.5px;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
+}
+.nb-wall-chip:hover{border-color:rgba(255,132,19,.5);color:var(--ink);background:var(--glass2)}
+.nb-wall-chip .d{width:8px;height:8px;border-radius:50%;flex:none}
+@media(prefers-reduced-motion:reduce){.nb-wall-row{animation:none}}
+
+/* ---------- 底部 CTA ---------- */
+.nb-cta{padding:96px 0 108px;text-align:center}
+.nb-cta h2{font-size:clamp(28px,3.6vw,44px);font-weight:800;line-height:1.25}
+.nb-cta h2 .grad{background:var(--iris);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nb-cta p{margin:16px auto 0;max-width:36em;color:var(--dim);font-size:15px;line-height:1.85}
+.nb-cta .cta{justify-content:center;margin-top:34px}

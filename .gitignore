@@ -1,0 +1,30 @@
+# 构建产物与依赖
+node_modules/
+dist/
+target/
+*.class
+*.jar
+
+# 日志与本地环境
+*.log
+.env
+.env.local
+.env.*.local
+
+# 编辑器
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# 设计稿与内部产出
+design/exports/
+output/
+重写/
+.workbuddy/
+
+# 压缩包
+*.zip
+
+# 运行时数据
+uploads/

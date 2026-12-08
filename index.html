@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="theme-color" content="#050608">
+<title>启学三维 · 免费开源的中学 3D 科学课堂</title>
+<script>
+/* 主题预置：样式生效前读取本地主题，避免刷新闪色 */
+(function(){ try{
+  var t = localStorage.getItem('qixue3d_theme');
+  document.documentElement.setAttribute('data-theme', (t === 'light') ? 'light' : 'dark');
+}catch(e){} })();
+</script>
+<style>
+  /* ============================================================
+     设计令牌（配色、间距与动效规范）
+     ============================================================ */
+  :root{
+    --bg:#050608;
+    --ink:#ffffff;
+    --dim:rgba(255,255,255,.66);
+    --dimmer:rgba(255,255,255,.40);
+    --line:rgba(255,255,255,.12);
+    --glass:rgba(255,255,255,.05);
+    --glass2:rgba(255,255,255,.08);
+    --orange:#ff8413;
+    --orange-press:#e6740f;
+    --iris:linear-gradient(120deg,#7ae7ff 0%,#9d8bff 45%,#ff9ed8 100%);
+    --c-phys:#7ae7ff; --c-chem:#9d8bff; --c-bio:#ff9ed8; --c-geo:#ffd37a;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --ease:cubic-bezier(.22,.61,.36,1);
+    --num:MiSans,"DIN Alternate","SF Pro Display",system-ui,sans-serif;
+    --nav-bg:rgba(5,6,8,.72);
+    --bar-bg:rgba(10,12,17,.86);
+    --av-ink:#0b0d14;
+    color-scheme:dark;
+  }
+  /* ===== 明亮主题（保留旧版能力，令牌整体反相） ===== */
+  html[data-theme="light"]{
+    --bg:#f5f6f8;
+    --ink:#0d1016;
+    --dim:rgba(13,16,22,.66);
+    --dimmer:rgba(13,16,22,.46);
+    --line:rgba(13,16,22,.13);
+    --glass:rgba(13,16,22,.035);
+    --glass2:rgba(13,16,22,.07);
+    --orange:#e9730a;
+    --orange-press:#cf6606;
+    --ok:#0a8a5f; --warn:#a45c00; --bad:#cf3b3b;
+    --nav-bg:rgba(245,246,248,.82);
+    --bar-bg:rgba(250,250,252,.9);
+    color-scheme:light;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--ink);line-height:1.6;min-height:100vh;
+    font-family:MiSans,"PingFang SC","HarmonyOS Sans SC","Source Han Sans CN","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+  button{font-family:inherit}
+  .wrap{max-width:1440px;margin:0 auto;padding:0 clamp(20px,6vw,96px)}
+
+  /* 星空底纹 */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.9;background:
+    radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.5),transparent 100%),
+    radial-gradient(1px 1px at 68% 9%,rgba(255,255,255,.4),transparent 100%),
+    radial-gradient(1.4px 1.4px at 85% 28%,rgba(255,255,255,.5),transparent 100%),
+    radial-gradient(1px 1px at 33% 42%,rgba(255,255,255,.32),transparent 100%),
+    radial-gradient(1.2px 1.2px at 52% 63%,rgba(255,255,255,.34),transparent 100%),
+    radial-gradient(1.3px 1.3px at 8% 81%,rgba(255,255,255,.4),transparent 100%),
+    radial-gradient(1.5px 1.5px at 25% 6%,rgba(122,231,255,.45),transparent 100%),
+    radial-gradient(1.2px 1.2px at 76% 55%,rgba(157,139,255,.4),transparent 100%),
+    radial-gradient(1.1px 1.1px at 93% 78%,rgba(255,158,216,.36),transparent 100%),
+    radial-gradient(1px 1px at 44% 92%,rgba(255,211,122,.3),transparent 100%)}
+  html[data-theme="light"] .stars{opacity:.5}
+
+  /* ============================================================
+     顶部导航
+     ============================================================ */
+  .nav{position:sticky;top:0;z-index:60;height:76px;background:var(--nav-bg);
+       backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+       border-bottom:1px solid transparent;transition:border-color .3s var(--ease)}
+  .nav.scrolled{border-bottom-color:var(--line)}
+  .nav .wrap{height:100%;display:flex;align-items:center;gap:32px}
+  .logo{font-size:27px;font-weight:800;letter-spacing:.14em;cursor:pointer;flex-shrink:0;line-height:1}
+  .logo em{font-style:normal;color:var(--orange)}
+  .nav .links{display:flex;gap:34px;margin:0 auto;font-size:14px;font-weight:500;color:var(--dim);flex-wrap:nowrap}
+  .nav .links a{position:relative;cursor:pointer;padding:6px 0;transition:color .25s var(--ease);white-space:nowrap}
+  .nav .links a:hover{color:var(--ink)}
+  .nav .links a.on{color:var(--ink)}
+  .nav .links a.on::after{content:'';position:absolute;left:50%;transform:translateX(-50%);bottom:-7px;
+       width:16px;height:2px;border-radius:2px;background:var(--orange)}
+  .nav-r{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto}
+  .icobtn{width:34px;height:34px;border-radius:50%;background:var(--glass);border:1px solid var(--line);
+       display:grid;place-items:center;color:var(--ink);font-size:15px;line-height:1;cursor:pointer;
+       transition:.2s var(--ease);flex-shrink:0}
+  .icobtn:hover{background:var(--glass2)}
+  .icobtn:active{transform:scale(.94)}
+  .mode-badge{font-size:11px;border-radius:100px;padding:4px 10px;border:1px solid;flex-shrink:0;white-space:nowrap;line-height:1.4}
+  .mode-badge.online{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+  .mode-badge.offline{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+  .userbox{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .userchip{display:flex;align-items:center;gap:9px;cursor:pointer;padding:4px 10px 4px 4px;border-radius:100px;
+       border:1px solid var(--line);background:var(--glass);transition:.2s var(--ease)}
+  .userchip:hover{background:var(--glass2)}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--iris);display:grid;place-items:center;
+       font-size:12.5px;font-weight:800;color:var(--av-ink);flex-shrink:0}
+  .userchip .nm{font-size:13px;font-weight:600;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .userchip .rl{font-size:11px;color:var(--dimmer)}
+  .logout{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:100px;
+       padding:7px 14px;font-size:12.5px;cursor:pointer;transition:.2s;white-space:nowrap}
+  .logout:hover{color:var(--ink);background:var(--glass2)}
+
+  /* ============================================================
+     按钮 / 标签 / 卡片等基础组件
+     ============================================================ */
+  .btn{height:44px;padding:0 24px;border-radius:100px;display:inline-flex;align-items:center;justify-content:center;
+       gap:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap;
+       transition:all .25s var(--ease);line-height:1}
+  .btn.primary{background:var(--orange);color:#fff;box-shadow:0 6px 24px rgba(255,132,19,.28)}
+  .btn.primary:hover{background:#ff922e}
+  .btn.primary:active{background:var(--orange-press);transform:scale(.97)}
+  .btn.ghost{background:var(--glass);border-color:var(--line);color:var(--ink);
+       box-shadow:inset 0 1px 2px rgba(255,255,255,.18),inset 0 -1px 1px rgba(255,255,255,.04)}
+  .btn.ghost:hover{background:var(--glass2)}
+  .btn.ghost:active{transform:scale(.97)}
+  .btn.white{background:#fff;color:#0b0d14}
+  .btn.white:active{transform:scale(.97)}
+  .btn.small{height:36px;padding:0 16px;font-size:13px}
+  .btn.danger{border-color:rgba(248,113,113,.4);color:var(--bad);background:transparent}
+  .btn.danger:hover{background:rgba(248,113,113,.1)}
+  .btn.block{width:100%}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  html[data-theme="light"] .btn.ghost{box-shadow:none;background:rgba(255,255,255,.7)}
+  html[data-theme="light"] .btn.primary{color:#fff}
+
+  .chip{height:34px;padding:0 16px;border-radius:100px;font-size:13px;display:inline-flex;align-items:center;
+       gap:6px;background:var(--glass);border:1px solid var(--line);color:var(--dim);cursor:pointer;
+       white-space:nowrap;transition:.2s var(--ease);flex-shrink:0}
+  .chip:hover{color:var(--ink);background:var(--glass2)}
+  .chip.on{background:rgba(255,132,19,.14);border-color:rgba(255,132,19,.5);color:var(--orange);font-weight:600}
+  .stag{font-size:10.5px;padding:2px 9px;border-radius:100px;flex-shrink:0;line-height:1.6;font-weight:500}
+  .stag.phys{color:var(--c-phys);background:rgba(122,231,255,.1);border:1px solid rgba(122,231,255,.25)}
+  .stag.chem{color:var(--c-chem);background:rgba(157,139,255,.1);border:1px solid rgba(157,139,255,.25)}
+  .stag.bio{color:var(--c-bio);background:rgba(255,158,216,.1);border:1px solid rgba(255,158,216,.25)}
+  .stag.geo{color:var(--c-geo);background:rgba(255,211,122,.1);border:1px solid rgba(255,211,122,.25)}
+
+  .panel{border:1px solid var(--line);border-radius:16px;background:var(--glass);overflow:hidden}
+  .card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;
+       background:var(--glass);overflow:hidden;cursor:pointer;transition:.28s var(--ease)}
+  .card:hover{background:var(--glass2);transform:translateY(-3px);border-color:rgba(255,132,19,.35);
+       box-shadow:0 18px 40px rgba(0,0,0,.28)}
+  .card:active{transform:scale(.99)}
+  .card .cov{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0a0d14;flex-shrink:0}
+  .card .cov img{width:100%;height:100%;object-fit:cover;opacity:.9;transition:.45s var(--ease)}
+  .card:hover .cov img{transform:scale(1.045);opacity:1}
+  .card .tagline{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+  .card .learned{position:absolute;top:10px;right:10px;background:rgba(5,6,8,.62);backdrop-filter:blur(8px);
+       border:1px solid rgba(52,211,153,.4);color:var(--ok);font-size:10.5px;border-radius:100px;padding:2px 8px;font-weight:600}
+  .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+  .card h4{font-size:15px;font-weight:700;line-height:1.45}
+  .card .q{font-size:12.5px;color:var(--dim);line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;
+       -webkit-box-orient:vertical;overflow:hidden}
+  .card .meta{display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--dimmer);margin-top:auto;flex-wrap:wrap}
+  .card .meta .steps{color:var(--orange);font-weight:600}
+
+  /* ============================================================
+     首页 Hero
+     ============================================================ */
+  .hero{position:relative;min-height:calc(100vh - 76px);min-height:calc(100svh - 76px);
+       display:flex;align-items:center;padding:28px 0 48px;overflow:hidden;z-index:1;
+       scroll-margin-top:76px}
+  .hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(1000px 520px at 92% -6%,rgba(255,132,19,.12),transparent 62%),
+    radial-gradient(760px 460px at 4% 104%,rgba(122,231,255,.08),transparent 62%)}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:.2em;
+       color:var(--dim);font-weight:500}
+  .kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px rgba(255,132,19,.9)}
+  .hero h1{font-size:clamp(36px,4.4vw,64px);line-height:1.16;font-weight:800;letter-spacing:.01em;margin-top:20px}
+  .grad{background:var(--iris);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.sub{margin-top:18px;font-size:15px;line-height:1.85;color:var(--dim);max-width:34em}
+  .cta{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
+  .sj-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .sj{height:34px;padding:0 15px;border-radius:100px;background:var(--glass);border:1px solid var(--line);
+       font-size:12.5px;display:inline-flex;align-items:center;gap:7px;color:var(--dim);cursor:pointer;
+       transition:.2s var(--ease)}
+  .sj:hover{background:var(--glass2);color:var(--ink)}
+  .sj i{width:7px;height:7px;border-radius:50%;display:block;flex-shrink:0}
+
+  /* ===== Hero 实时 3D 仪器（模块来自铜匠实验室，CC BY-NC 4.0） ===== */
+  .lab{position:relative;display:grid;grid-template-columns:1fr 264px;min-height:468px;
+       border:1px solid rgba(255,255,255,.07);border-radius:20px;overflow:hidden;background:rgba(9,11,17,.38);
+       box-shadow:0 30px 70px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+  .lab .stage{position:relative;min-height:444px;cursor:grab;background:transparent;overflow:hidden}
+  .lab .stage:active{cursor:grabbing}
+  .lab .stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+  .lab .stage svg.fb-orbit{position:absolute;inset:0;width:100%;height:100%}
+  .lab .live{position:absolute;left:14px;top:14px;z-index:2;display:flex;align-items:center;gap:6px;
+       font:600 10.5px/1.4 var(--num);letter-spacing:.14em;color:#ffc08a;
+       background:rgba(255,132,19,.12);border:1px solid rgba(255,132,19,.32);border-radius:100px;
+       padding:4px 10px;pointer-events:none}
+  .lab .live i{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange);
+       animation:qxpulse 1.7s infinite}
+  @keyframes qxpulse{50%{opacity:.28}}
+  .lab .hint{position:absolute;left:14px;bottom:12px;right:14px;z-index:2;display:flex;align-items:center;gap:6px;
+       font-size:11.5px;color:rgba(255,255,255,.5);pointer-events:none;line-height:1.5}
+  .lab .panel{border-left:1px solid rgba(255,255,255,.09);padding:18px 18px 16px;display:flex;
+       flex-direction:column;gap:12px;background:rgba(255,255,255,.018)}
+  .lab .ph1{font-size:12.5px;font-weight:700;color:#fff;line-height:1.5}
+  .lab .ph1 span{display:block;font-size:10.5px;font-weight:500;color:rgba(255,255,255,.42);margin-top:2px;letter-spacing:.06em}
+  .lab .panel label{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px;
+       font-size:12.5px;color:rgba(255,255,255,.68)}
+  .lab .panel label i{font-family:"Times New Roman",serif;font-style:italic;color:#fff;font-size:14px;margin-left:2px}
+  .lab .panel output{font:600 13px var(--num);color:#ffb066;font-variant-numeric:tabular-nums}
+  .lab .panel input[type=range]{grid-column:1/-1;width:100%;height:4px;accent-color:var(--orange);cursor:pointer}
+  .lab .seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:100px;
+       background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+  .lab .seg button{border:0;border-radius:100px;padding:6px 0;font-size:12px;color:rgba(255,255,255,.66);
+       background:transparent;cursor:pointer;transition:.2s}
+  .lab .seg button.on{background:var(--orange);color:#fff;font-weight:700}
+  .lab .read{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lab .read>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+       border-radius:12px;padding:9px 11px;min-width:0}
+  .lab .read small{display:block;font-size:11px;color:rgba(255,255,255,.55)}
+  .lab .read s{display:block;text-decoration:none;font:500 10px var(--num);color:rgba(255,255,255,.36);
+       margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lab .read b{font:700 22px/1.1 var(--num);font-variant-numeric:tabular-nums;color:#fff}
+  .lab .read u{text-decoration:none;font-size:11.5px;font-weight:600;margin-left:3px;opacity:.7}
+  .lab .read em{display:block;font-style:normal;font-size:10px;color:#ffc46b;font-weight:600}
+  .lab .note{font-size:11px;color:rgba(255,255,255,.42);line-height:1.6;border:0;background:transparent;padding:0;margin:0}
+  .lab .lg{margin-top:auto;display:flex;gap:10px;font-size:11px;color:rgba(255,255,255,.5);flex-wrap:wrap}
+  .lab .lg span{display:flex;align-items:center;gap:5px}
+  .lab .lg i{width:13px;height:3px;border-radius:2px}
+  .lab .lg .lv{background:#3fe0ff}
+  .lab .lg .lf{background:#ffa040}
+  .lab .lg .lb{background:#5fd4ff;opacity:.5}
+
+  html[data-theme="light"] .lab{background:rgba(255,255,255,.4);border-color:rgba(13,16,22,.1)}
+
+  /* ============================================================
+     首页第二屏：学科演示（太阳系实时 3D）
+     ============================================================ */
+  .demo{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;
+       padding:64px 0 84px;overflow:hidden}
+  .demo .wrap{width:100%}
+  .demo-planet{position:absolute;top:4%;right:-14vw;width:46vw;max-width:660px;aspect-ratio:1;
+       border-radius:50%;pointer-events:none;opacity:0;transform:translateY(70px);
+       background:
+        radial-gradient(circle at 34% 30%, rgba(255,196,130,.5), rgba(150,88,42,.34) 46%, rgba(8,10,14,.94) 76%),
+        repeating-linear-gradient(100deg, rgba(235,178,112,.16) 0 26px, rgba(110,64,36,.15) 26px 52px);
+       filter:blur(.5px)}
+  .demo-planet::after{content:'';position:absolute;inset:-16%;border-radius:50%;
+       background:radial-gradient(circle, transparent 52%, rgba(5,6,8,.6) 96%)}
+  .demo-card{position:relative;width:min(880px,100%);margin:0 auto;border-radius:22px;
+       border:1px solid rgba(255,255,255,.14);
+       background:linear-gradient(180deg,rgba(20,24,34,.6),rgba(8,10,15,.76));
+       backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+       box-shadow:0 40px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
+       padding:18px 18px 14px;opacity:0;transform:translateY(46px) scale(.95)}
+  .demo-tabs{display:flex;justify-content:center;gap:6px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+  .demo-tabs::-webkit-scrollbar{display:none}
+  .demo-tabs button{border:1px solid transparent;background:transparent;color:rgba(255,255,255,.66);
+       border-radius:100px;padding:7px 18px;font-size:13px;cursor:pointer;transition:.2s;
+       white-space:nowrap;flex-shrink:0;font-family:inherit}
+  .demo-tabs button:hover{color:#fff}
+  .demo-tabs button.on{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);color:#fff;font-weight:600}
+  .demo-stage{position:relative;border-radius:16px;overflow:hidden;background:#1d1d1d;height:clamp(300px,44vw,470px)}
+  .demo-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#1d1d1d;
+    opacity:0;transition:opacity .5s ease;pointer-events:none}
+  .demo-stage iframe.on{opacity:1;pointer-events:auto}
+  .exp-loader{position:absolute;inset:0;display:grid;place-items:center;z-index:4;
+    background:#1d1d1d;transition:opacity .45s ease,visibility .45s}
+  .exp-loader .spinner{width:34px;height:34px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.14);border-top-color:var(--orange);
+    animation:nb-spin .9s linear infinite;margin-bottom:14px}
+  .exp-loader .loader-text{font-size:12.5px;color:rgba(255,255,255,.55);letter-spacing:.1em}
+  .exp-loader.active{opacity:1;visibility:visible}
+  .exp-loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  @keyframes nb-spin{to{transform:rotate(360deg)}}
+  .demo-side{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:6px;z-index:3;
+       max-height:calc(100% - 28px);overflow:auto;scrollbar-width:none}
+  .demo-side::-webkit-scrollbar{display:none}
+  .demo-side button{min-width:66px;max-width:172px;overflow:hidden;text-overflow:ellipsis;
+       border:1px solid rgba(255,255,255,.16);background:rgba(10,13,20,.66);
+       backdrop-filter:blur(8px);color:rgba(255,255,255,.72);border-radius:9px;padding:5px 11px;
+       font-size:11px;cursor:pointer;transition:.18s;white-space:nowrap;font-family:inherit}
+  .demo-side button:hover{color:#fff;border-color:rgba(255,255,255,.42)}
+  .demo-side button.on{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+  .demo-name{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11px;
+       letter-spacing:.3em;color:rgba(255,255,255,.55);pointer-events:none;z-index:3;text-indent:.3em}
+  .demo-bar{display:flex;align-items:center;gap:14px;margin-top:12px;padding:0 8px}
+  .demo-bar .pb{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+       background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;display:grid;
+       place-items:center;transition:.2s;flex-shrink:0}
+  .demo-bar .pb:hover{background:rgba(255,255,255,.16)}
+  .demo-bar .pb:active{transform:scale(.94)}
+  .demo-bar .spd{font:600 12px var(--num);color:rgba(255,255,255,.8);width:40px;flex-shrink:0;
+       font-variant-numeric:tabular-nums}
+  .demo-bar input[type=range]{flex:1;accent-color:var(--orange);height:4px;cursor:pointer;min-width:0}
+
+  /* ============================================================
+     通用区块
+     ============================================================ */
+  .sec{position:relative;z-index:1;padding:40px 0 8px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .sec-head h2,.sec-head h3{font-size:clamp(19px,2.2vw,25px);font-weight:800;letter-spacing:.02em}
+  .sec-head a{font-size:12.5px;color:var(--dimmer);cursor:pointer;white-space:nowrap;transition:.2s}
+  .sec-head a:hover{color:var(--orange)}
+  .sec-desc{color:var(--dim);font-size:13.5px;margin-top:6px;max-width:62em}
+  .page{position:relative;z-index:1;padding:40px 0 80px}
+  .page-head{margin-bottom:24px}
+  .page-head .k{font-size:11.5px;letter-spacing:.22em;color:var(--orange);font-weight:700}
+  .page-head h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-top:8px;letter-spacing:.02em}
+  .page-head p{color:var(--dim);font-size:13.5px;margin-top:8px;max-width:64em;line-height:1.75}
+
+  .subject-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .subject{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);
+       border-radius:16px;background:var(--glass);cursor:pointer;transition:.25s var(--ease);min-width:0}
+  .subject:hover{background:var(--glass2);transform:translateY(-2px)}
+  .subject .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+  .subject .tx{min-width:0}
+  .subject b{display:block;font-size:15.5px;font-weight:700;line-height:1.4}
+  .subject .cnt{display:block;font-size:11.5px;color:var(--dimmer);line-height:1.5}
+  .subject .arrow{margin-left:auto;color:var(--dimmer);font-size:16px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}
+
+  .band{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:16px;
+       background:var(--glass);padding:20px 0;margin:44px 0 0}
+  .band .it{padding:0 24px;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .band .it+.it{border-left:1px solid var(--line)}
+  .band b{font-size:23px;font-weight:800;font-family:var(--num);line-height:1.25}
+  .band span{font-size:11.5px;color:var(--dimmer)}
+
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .stat{border:1px solid var(--line);border-radius:16px;background:var(--glass);padding:18px 20px;min-width:0}
+  .stat .v{font-size:24px;font-weight:800;font-family:var(--num);line-height:1.25;word-break:break-word}
+  .stat .l{font-size:11.5px;color:var(--dimmer);margin-top:4px}
+
+  /* 表格 */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--dimmer);font-weight:500;font-size:11.5px;letter-spacing:.04em}
+  td{color:var(--dim)}
+  td b{color:var(--ink);font-weight:600}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:rgba(255,255,255,.02)}
+  .bar{height:6px;border-radius:100px;background:var(--orange);min-width:3px}
+  .panel-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+       padding:16px 18px 12px;font-size:13.5px}
+  .panel-title b{font-weight:700}
+  .panel-title span{font-size:11.5px;color:var(--dimmer)}
+  .subj-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12.5px;color:var(--dim)}
+  .subj-bar:last-child{margin-bottom:0}
+  .subj-bar .lbl{width:40px;flex-shrink:0}
+  .subj-bar .track{flex:1;height:8px;border-radius:100px;background:rgba(255,255,255,.09);overflow:hidden}
+  .subj-bar .fill{display:block;height:100%;border-radius:100px;background:var(--orange)}
+  .subj-bar .val{width:88px;text-align:right;color:var(--dimmer);font-size:11.5px;flex-shrink:0}
+  html[data-theme="light"] .subj-bar .track{background:rgba(13,16,22,.1)}
+  .rec-list{display:flex;flex-direction:column}
+  .rec-item{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);
+       cursor:pointer;transition:.2s var(--ease)}
+  .rec-item:last-child{border-bottom:0}
+  .rec-item:hover{background:rgba(255,255,255,.03)}
+  .rec-item img{width:64px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#0a0d14}
+  .rec-item .tx{flex:1;min-width:0}
+  .rec-item .tx b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec-item .tx small{font-size:11px;color:var(--dimmer);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec-item .rt{text-align:right;flex-shrink:0}
+  .rec-item .rt b{display:block;font-size:12.5px;font-weight:700;font-family:var(--num)}
+  .rec-item .rt small{font-size:10.5px;color:var(--dimmer)}
+  .empty{padding:44px 20px;text-align:center;color:var(--dimmer);font-size:13px;line-height:1.8}
+  .empty a{color:var(--orange);cursor:pointer}
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+  .note{border:1px solid rgba(251,191,36,.32);background:rgba(251,191,36,.07);color:#fcd34d;
+       border-radius:12px;padding:12px 16px;font-size:12.5px;margin-bottom:18px;line-height:1.75}
+  .tip{border:1px solid rgba(52,211,153,.32);background:rgba(52,211,153,.07);color:#6ee7b7;
+       border-radius:12px;padding:12px 16px;font-size:12.5px;margin-bottom:18px;line-height:1.75}
+  .cls-warn{border:1px solid rgba(251,191,36,.32);background:rgba(251,191,36,.07);color:var(--warn);
+       border-radius:12px;padding:12px 16px;font-size:12.5px;margin-bottom:18px;line-height:1.75}
+  .join-hint{font-size:12px;color:var(--dim);flex-basis:100%;margin-top:2px;line-height:1.75}
+  .join-hint b{color:var(--ink)}
+  html[data-theme="light"] .note{color:#8a5a06}
+  html[data-theme="light"] .tip{color:#047857}
+
+  /* ============================================================
+     课程库工具栏
+     ============================================================ */
+  .toolbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .chips::-webkit-scrollbar{display:none}
+  .search{height:40px;border-radius:100px;background:var(--glass);border:1px solid var(--line);
+       display:flex;align-items:center;gap:9px;padding:0 16px;margin-left:auto;flex:0 1 300px;
+       color:var(--dimmer);min-width:180px;transition:.2s}
+  .search:focus-within{border-color:rgba(255,132,19,.45)}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font-size:13px;font-family:inherit}
+  .search input::placeholder{color:var(--dimmer)}
+
+  /* ============================================================
+     实验详情
+     ============================================================ */
+  .detail{padding-bottom:0}
+  .detail-cover{position:relative;height:clamp(220px,34vw,400px);overflow:hidden;z-index:1}
+  .detail-cover img{width:100%;height:100%;object-fit:cover}
+  .detail-cover .shade{position:absolute;inset:0;background:
+       linear-gradient(180deg,rgba(5,6,8,.42) 0%,rgba(5,6,8,.05) 42%,var(--bg) 100%)}
+  .back-btn{position:absolute;top:22px;left:clamp(20px,6vw,96px);width:40px;height:40px;border-radius:50%;
+       background:rgba(5,6,8,.42);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(14px);
+       display:grid;place-items:center;cursor:pointer;z-index:2;transition:.2s}
+  .back-btn:hover{background:rgba(5,6,8,.62)}
+  .detail-body{position:relative;z-index:2;margin-top:-88px;padding-bottom:40px}
+  .detail-body h1{font-size:clamp(24px,3.2vw,38px);font-weight:800;letter-spacing:.01em}
+  .d-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .quote{margin-top:20px;background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--orange);
+       border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.8;color:var(--dim);max-width:62em}
+  .d-block{margin-top:26px}
+  .d-block h4{font-size:13.5px;font-weight:700;margin-bottom:10px;letter-spacing:.04em}
+  .kp-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .kp{font-size:11.5px;height:28px;padding:0 13px;border-radius:100px;background:var(--glass2);
+       border:1px solid var(--line);color:var(--dim);display:inline-flex;align-items:center}
+  .kp.hot{color:var(--orange);border-color:rgba(255,132,19,.4);background:rgba(255,132,19,.1)}
+  .d-meta{display:flex;gap:26px;margin-top:22px;font-size:12px;color:var(--dimmer);flex-wrap:wrap}
+  .d-meta b{color:var(--ink);font-weight:700}
+  .cta-bar{margin-top:32px;padding:16px 0 32px;border-top:1px solid var(--line);display:flex;
+       align-items:center;gap:16px;flex-wrap:wrap}
+  .cta-bar .note{color:var(--dimmer);font-size:12px;margin:0;border:0;background:none;padding:0}
+
+  /* ============================================================
+     我的 / 记录 / 班级 / 学情
+     ============================================================ */
+  .me-head{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+  .me-ava{width:62px;height:62px;border-radius:50%;background:var(--iris);display:grid;place-items:center;
+       font-size:24px;font-weight:800;color:var(--av-ink);flex-shrink:0;box-shadow:0 8px 26px rgba(122,231,255,.2)}
+  .me-head b{display:block;font-size:20px;font-weight:800;line-height:1.4}
+  .me-head .no{display:block;font-size:12.5px;color:var(--dimmer);margin-top:2px}
+  .me-class{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 13px;border-radius:100px;
+       font-size:11.5px;color:var(--orange);background:rgba(255,132,19,.12);border:1px solid rgba(255,132,19,.4)}
+  .me-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:16px;
+       background:var(--glass);padding:16px 0;margin:16px 0}
+  .me-stats .it{text-align:center;padding:0 8px}
+  .me-stats .it+.it{border-left:1px solid var(--line)}
+  .me-stats b{font-size:21px;font-weight:800;font-family:var(--num)}
+  .me-stats span{display:block;font-size:11.5px;color:var(--dimmer);margin-top:3px}
+  .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .m-panel{border:1px solid var(--line);border-radius:16px;background:var(--glass);padding:4px 16px}
+  .m-row{display:flex;align-items:center;gap:12px;padding:13px 0;font-size:13.5px;cursor:pointer}
+  .m-row+.m-row{border-top:1px solid var(--line)}
+  .m-row .ri{width:32px;height:32px;border-radius:10px;background:var(--glass2);display:grid;place-items:center;
+       font-size:14px;flex-shrink:0}
+  .m-row .tx{flex:1;min-width:0}
+  .m-row .tx small{display:block;font-size:11px;color:var(--dimmer);margin-top:2px;overflow:hidden;
+       text-overflow:ellipsis;white-space:nowrap}
+  .m-row .chev{color:var(--dimmer);font-size:15px}
+
+  .class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+  .class-card{border:1px solid var(--line);border-radius:16px;background:var(--glass);overflow:hidden;
+       display:flex;flex-direction:column}
+  .class-card .head{padding:16px 18px;background:linear-gradient(135deg,rgba(255,132,19,.13),rgba(255,132,19,.02));
+       border-bottom:1px solid rgba(255,132,19,.18);display:flex;justify-content:space-between;
+       align-items:flex-start;gap:10px}
+  .class-card .head h3{font-size:16.5px;font-weight:800;line-height:1.4}
+  .class-card .head .cnt{font-size:11.5px;color:var(--dim);margin-top:3px}
+  .code-box{margin:14px 18px;border:1px solid rgba(255,132,19,.26);border-radius:12px;
+       background:rgba(255,132,19,.06);padding:11px 14px;display:flex;align-items:center;
+       justify-content:space-between;gap:10px}
+  .code-box .lbl{font-size:11px;color:var(--dim)}
+  .code-box .code{font-family:var(--num);font-size:19px;font-weight:800;letter-spacing:.26em;color:var(--orange);margin-top:2px}
+  .class-card .roster{padding:0 18px 6px}
+  .class-card .ops{display:flex;gap:8px;padding:12px 18px 16px;flex-wrap:wrap;margin-top:auto}
+  .mini-btn{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:100px;
+       padding:5px 12px;font-size:11.5px;cursor:pointer;transition:.2s;white-space:nowrap}
+  .mini-btn:hover{color:var(--ink);background:var(--glass2)}
+  .mini-btn.danger{color:var(--bad);border-color:rgba(248,113,113,.32)}
+  .mini-btn.danger:hover{background:rgba(248,113,113,.1)}
+  .inline-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding:16px 18px;margin-bottom:20px}
+
+  .stu{display:flex;align-items:center;gap:12px;padding:11px 0}
+  .stu+.stu{border-top:1px solid var(--line)}
+  .stu .sa{width:34px;height:34px;border-radius:50%;background:var(--glass2);border:1px solid var(--line);
+       display:grid;place-items:center;font-size:13px;font-weight:700;flex-shrink:0}
+  .stu .sn{flex:1;min-width:0}
+  .stu .sn b{font-size:12.5px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stu .sn small{font-size:10.5px;color:var(--dimmer);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pbar{width:64px;height:4px;border-radius:100px;background:rgba(255,255,255,.1);overflow:hidden;flex-shrink:0}
+  .pbar i{display:block;height:100%;border-radius:100px;background:var(--orange)}
+  .pct{width:34px;text-align:right;font-size:11px;color:var(--dim);font-family:var(--num);flex-shrink:0}
+
+  /* ============================================================
+     表单 / 登录
+     ============================================================ */
+  .auth-wrap{max-width:440px;margin:0 auto;padding:56px 20px 90px;position:relative;z-index:1}
+  .auth-card{border:1px solid var(--line);border-radius:20px;background:var(--glass);padding:32px 28px;
+       backdrop-filter:blur(12px);box-shadow:0 30px 70px rgba(0,0,0,.3)}
+  .auth-card h2{font-size:22px;font-weight:800;letter-spacing:.01em}
+  .auth-card .sub{font-size:12.5px;color:var(--dim);margin:6px 0 22px;line-height:1.7}
+  .role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;padding:4px;
+       border-radius:100px;background:var(--glass2);border:1px solid var(--line)}
+  .role-tabs button{border:0;background:transparent;color:var(--dim);border-radius:100px;padding:9px;
+       font-size:13.5px;cursor:pointer;transition:.2s}
+  .role-tabs button.on{background:var(--orange);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(255,132,19,.3)}
+  .field{margin-bottom:14px;min-width:0}
+  .field label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+  .field input{width:100%;height:44px;background:var(--glass2);border:1px solid var(--line);border-radius:12px;
+       color:var(--ink);padding:0 14px;font-size:14px;outline:none;font-family:inherit;transition:.2s}
+  .field input::placeholder{color:var(--dimmer)}
+  .field input:focus{border-color:rgba(255,132,19,.5);background:rgba(255,255,255,.06)}
+  html[data-theme="light"] .field input:focus{background:#fff}
+  .auth-btn{width:100%;margin-top:8px}
+  .auth-err{color:var(--bad);font-size:12.5px;min-height:1.4em;margin-top:12px;text-align:center;line-height:1.6}
+  .auth-err.ok{color:var(--ok)}
+  .auth-alt{margin-top:14px;text-align:center;font-size:13px;color:var(--dim)}
+  .auth-alt a{color:var(--orange);cursor:pointer}
+  .demo-hint{margin-top:18px;border:1px dashed var(--line);border-radius:12px;padding:11px 14px;
+       font-size:12px;color:var(--dimmer);line-height:1.75}
+  .demo-hint b{color:var(--dim)}
+
+  /* ============================================================
+     关于 / 页脚
+     ============================================================ */
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .about-card{border:1px solid var(--line);border-radius:16px;background:var(--glass);padding:22px 24px}
+  .about-card h3{font-size:15.5px;font-weight:700;margin-bottom:10px}
+  .about-card p,.about-card li{font-size:13px;color:var(--dim);line-height:1.8}
+  .about-card ul{padding-left:18px;display:flex;flex-direction:column;gap:5px;margin-top:10px}
+  .about-card b{color:var(--ink)}
+  footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:26px 0 34px;
+       color:var(--dimmer);font-size:12px;margin-top:56px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  /* ============================================================
+     视图切换 / 底部 Tab
+     ============================================================ */
+  .view{display:none}
+  .view.on{display:block}
+
+  .tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;height:74px;
+       padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+       background:var(--bar-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+       border-top:1px solid var(--line)}
+  body.no-tab .tabbar{display:none!important}
+  .tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;
+       color:var(--dimmer);cursor:pointer;transition:.2s;text-align:center}
+  .tabbar .tab svg{width:22px;height:22px}
+  .tabbar .tab.on{color:var(--orange)}
+  .tabbar .tab:active{transform:scale(.94)}
+
+  /* 复制提示 */
+  .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:120;
+       background:rgba(20,24,32,.94);border:1px solid var(--line);color:#fff;font-size:12.5px;
+       padding:10px 18px;border-radius:100px;opacity:0;pointer-events:none;transition:.28s var(--ease);
+       backdrop-filter:blur(12px);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  html[data-theme="light"] .toast{background:rgba(13,16,22,.9)}
+
+  /* ============================================================
+     响应式：≤1024 平板 / ≤760 手机
+     ============================================================ */
+  @media(max-width:1100px){
+    .nav .links{gap:20px}
+    .hero-grid{gap:32px}
+    .lab{grid-template-columns:1fr 236px}
+    .band .it{padding:0 16px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  }
+  @media(max-width:960px){
+    .nav .links{display:none}
+    .hero{padding:36px 0 28px}
+    .hero-grid{grid-template-columns:1fr;gap:30px}
+    .hero h1{font-size:clamp(32px,7vw,44px)}
+    .hero p.sub{font-size:14px}
+    .hero .sj-row{margin-top:20px}
+    .lab{grid-template-columns:1fr;min-height:0}
+    .lab .stage{min-height:330px}
+    .lab .panel{border-left:0;border-top:1px solid rgba(255,255,255,.09)}
+    .subject-grid{grid-template-columns:1fr 1fr}
+    .stat-row{grid-template-columns:1fr 1fr}
+    .band{grid-template-columns:1fr 1fr;gap:16px 0;padding:18px 0}
+    .band .it:nth-child(3){border-left:0}
+    .band .it:nth-child(n+3){padding-top:6px}
+    .about-grid{grid-template-columns:1fr}
+    .me-panels{grid-template-columns:1fr}
+  }
+  @media(max-width:760px){
+    .nav{height:56px}
+    .nav .wrap{gap:10px}
+    .logo{font-size:21px}
+    .mode-badge,.nav-login{display:none}
+    .icobtn{width:32px;height:32px;font-size:14px}
+    .userchip{padding:3px;border:0;background:transparent}
+    .userchip .nm,.userchip .rl{display:none}
+    .logout{display:none}
+    .wrap{padding:0 20px}
+    body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+    body.no-tab{padding-bottom:0}
+    .tabbar{display:flex}
+    .hero{padding:22px 0 18px}
+    .kicker{font-size:11px;letter-spacing:.16em}
+    .hero h1{margin-top:12px;font-size:32px;line-height:1.26}
+    .hero p.sub{margin-top:10px;font-size:12.5px;line-height:1.7}
+    .cta{gap:10px;margin-top:18px}
+    .btn{height:44px;padding:0 22px;font-size:13.5px}
+    .cta .btn{height:44px;padding:0 18px}
+    .sj-row{gap:8px;margin-top:18px}
+    .sj{height:30px;font-size:11.5px;padding:0 12px}
+    .lab{border-radius:16px;margin-top:4px}
+    .lab .stage{min-height:250px}
+    .lab .panel{padding:14px}
+    .hero{padding:18px 0 26px;min-height:0}
+    .demo{min-height:0;padding:36px 0 44px}
+    .demo-card{padding:12px 12px 10px;border-radius:18px}
+    .demo-tabs{gap:2px;margin-bottom:10px}
+    .demo-tabs button{padding:6px 13px;font-size:12px}
+    .demo-stage{height:330px;border-radius:13px}
+    .demo-side{flex-direction:row;top:10px;left:10px;right:10px;max-height:none;overflow-x:auto}
+    .demo-side button{padding:4px 9px;font-size:10.5px}
+    .demo-bar{gap:10px;padding:0 2px}
+    .sec{padding:28px 0 4px}
+    .sec-head{margin-bottom:12px}
+    .sec-head h2,.sec-head h3{font-size:17px}
+    .subject-grid{gap:10px}
+    .subject{padding:11px 13px;gap:11px;border-radius:14px}
+    .subject .ic{width:38px;height:38px;border-radius:11px;font-size:17px}
+    .subject b{font-size:14px}
+    .subject .cnt{font-size:11px}
+    .subject .arrow{display:none}
+    .grid{grid-template-columns:1fr;gap:12px}
+    /* 卡片改为横向列表行 */
+    .grid .card{flex-direction:row;align-items:center;padding:10px;gap:12px}
+    .grid .card .cov{width:104px;height:70px;aspect-ratio:auto;border-radius:10px}
+    .grid .card .body{padding:0;gap:5px}
+    .grid .card h4{font-size:13.5px;line-height:1.45}
+    .grid .card .q{display:none}
+    .grid .card .meta{font-size:10.5px;gap:8px}
+    .grid .card .tagline{position:static;order:99}
+    .grid .card .learned{top:6px;right:auto;left:6px;font-size:9.5px}
+    .band{margin-top:28px;padding:16px 0}
+    .band .it{padding:0 16px}
+    .band b{font-size:19px}
+    .band span{font-size:10.5px}
+    .page{padding:22px 0 40px}
+    .page-head{margin-bottom:18px}
+    .page-head h2{font-size:22px}
+    .page-head p{font-size:12.5px}
+    .toolbar{gap:10px}
+    .search{order:-1;flex:1 1 100%;margin-left:0}
+    .chips{width:100%}
+    .stat-row{grid-template-columns:1fr 1fr;gap:10px}
+    .stat{padding:14px 16px;border-radius:14px}
+    .stat .v{font-size:20px}
+    .detail-cover{height:236px}
+    .back-btn{top:14px;left:16px;width:36px;height:36px}
+    .detail-body{margin-top:-72px}
+    .detail-body h1{font-size:23px}
+    .quote{font-size:12.5px;padding:12px 14px}
+    .d-block{margin-top:20px}
+    .cta-bar{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom));
+         background:var(--bar-bg);backdrop-filter:blur(20px);border-top:1px solid var(--line);z-index:65;
+         display:block;border-radius:0}
+    .cta-bar .btn{width:100%;height:48px;font-size:15px}
+    .cta-bar .note{text-align:center;margin-top:8px;font-size:10.5px}
+    body.has-cta{padding-bottom:216px}
+    .me-head{gap:14px}
+    .me-ava{width:56px;height:56px;font-size:21px}
+    .me-head b{font-size:18px}
+    .me-stats{padding:14px 0}
+    .me-stats b{font-size:19px}
+    .class-grid{grid-template-columns:1fr}
+    .class-card .head{padding:14px 16px}
+    .code-box{margin:12px 16px}
+    .class-card .roster{padding:0 16px 4px}
+    .class-card .ops{padding:12px 16px 14px}
+    .inline-form{padding:14px}
+    .inline-form .field{flex:1 1 100%;max-width:none!important}
+    .inline-form .btn{width:100%}
+    .auth-wrap{padding:28px 20px 40px}
+    .auth-card{padding:24px 20px;border-radius:18px}
+    .about-card{padding:18px}
+    .detail ~ *{}
+    footer{display:none}
+    .toast{bottom:88px}
+  }
+  @media(max-width:380px){
+    .hero h1{font-size:29px}
+    .stat-row{grid-template-columns:1fr}
+  }
+</style>
+<link rel="stylesheet" href="assets/nb.css">
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+
+<!-- ===================== 顶栏 ===================== -->
+<header class="nav" id="nav">
+  <div class="wrap">
+    <div class="logo" onclick="showView('home')">启学<em>三维</em></div>
+    <nav class="links" id="nav-links"></nav>
+    <div class="nav-r">
+      <span class="mode-badge offline" id="mode-badge" title="正在检测…">检测中</span>
+      <button class="icobtn" id="theme-btn" onclick="toggleTheme()" title="切换明亮 / 夜晚主题">🌙</button>
+      <a class="btn white small nav-login" id="nav-login" onclick="showView('login')">登录 / 注册</a>
+      <div class="userbox" id="userbox"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== 视图：首页 ===================== -->
+<main id="view-home" class="view on">
+  <!-- 粒子首屏（55000 粒子 morph 太阳系→磁感线→C60→DNA） -->
+  <section class="nb-hero" id="top">
+    <div class="hero-art" id="hero-art" aria-hidden="true">
+      <img class="nb-hero-stars" src="assets/nb/hero-stars.png" alt="" />
+      <div class="hero-particle-stage" id="nb-hero-stage" data-particle-stage="true"></div>
+    </div>
+    <div class="nb-hero-copy wrap">
+      <div class="kicker"><span class="dot"></span>启学三维 · 虚拟实验室</div>
+      <h1><span>回到实验发生的</span><span class="grad">第一现场</span></h1>
+      <p class="sub">通过 54 门 3D 虚拟实验，重现科学发现的关键时刻。让抽象的知识变得可观察、可推演、可验证——在探索与实践中理解规律，在每一次实验中接近真理。</p>
+      <div class="cta" id="hero-cta"></div>
+      <div class="sj-row" id="hero-subjects"></div>
+    </div>
+    <div class="nb-hero-scroll" aria-hidden="true">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      向下探索
+    </div>
+  </section>
+
+  <!-- 动手实验室：带电粒子在匀强磁场中（原首屏交互实验，参数实时可调） -->
+  <section class="sec" id="hands-on">
+    <div class="wrap">
+      <div class="sec-head"><h2>动手试一试</h2><a onclick="showView('library')">更多实验 ›</a></div>
+      <div class="lab">
+        <div class="stage" id="hero-stage">
+          <span class="live"><i></i>实时 3D</span>
+          <span class="hint">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+            拖动旋转 · 这是真的 3D，不是视频
+          </span>
+        </div>
+        <div class="panel">
+          <div class="ph1">带电粒子在匀强磁场中的运动<span>试一试 · 调参数看现象</span></div>
+          <label><span>磁感应强度 <i>B</i></span><output id="oB">0.50 T</output><input id="iB" type="range" min="0.2" max="1" step="0.05" value="0.5" aria-label="磁感应强度"></label>
+          <label><span>粒子速度 <i>v</i></span><output id="ov">2.0×10⁶ m/s</output><input id="iv" type="range" min="1" max="5" step="0.1" value="2" aria-label="粒子速度"></label>
+          <div class="seg" id="sg"><button class="on" type="button" data-q="1">质子 +e</button><button type="button" data-q="-1">反质子 −e</button></div>
+          <div class="read">
+            <div><small>轨道半径</small><s>r = mv / qB</s><b id="oR">4.2<u>cm</u></b></div>
+            <div><small>周期</small><s>T = 2πm / qB</s><b id="oT">131<u>ns</u></b></div>
+          </div>
+          <p class="note">改 v：半径跟着变，周期不变。改 B：半径和周期一起变。</p>
+          <div class="lg"><span><i class="lv"></i>速度 v</span><span><i class="lf"></i>洛伦兹力 F</span><span><i class="lb"></i>磁场 B</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第二屏：学科演示（滚动渐现） -->
+  <section class="demo" id="demo">
+    <div class="demo-planet" id="demo-planet" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="demo-card" id="demo-card">
+        <div class="demo-tabs" id="demo-tabs">
+          <button class="on" type="button" data-demo="sci">科学</button>
+          <button type="button" data-demo="phys">物理</button>
+          <button type="button" data-demo="chem">化学</button>
+          <button type="button" data-demo="bio">生物</button>
+        </div>
+        <div class="demo-stage">
+          <iframe id="demo-frame" title="学科 3D 实验" loading="lazy"
+            allow="autoplay; microphone; camera; clipboard-write; fullscreen"
+            referrerpolicy="no-referrer"></iframe>
+          <div class="exp-loader active" id="exp-loader">
+            <div class="spinner"></div>
+            <div class="loader-text">正在装载 科学虚拟实验...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head"><h2>按学科探索</h2><a onclick="showView('library')">全部课程 ›</a></div>
+      <div class="subject-grid" id="subject-cards"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head"><h2>精选实验</h2><a onclick="showView('library')">进入课程库 ›</a></div>
+      <div class="grid" id="new-courses"></div>
+    </div>
+  </section>
+
+  <!-- 平台实拍：学生端 / 教师端真实界面 -->
+  <section class="nb-shots">
+    <div class="wrap">
+      <div class="sec-head nb-reveal"><h2>一套平台，<span class="grad">教学两端闭环</span></h2><a onclick="showView('about')">平台介绍 ›</a></div>
+      <div class="nb-shot-grid">
+        <figure class="nb-shot nb-reveal">
+          <img src="assets/nb/shot-student.jpg" alt="学生端 · 实验记录" loading="lazy" />
+          <figcaption><b>学生端 · 实验记录</b><span>打开课件自动计时上报，次数与学习时长全程留痕，实验任务一目了然。</span></figcaption>
+        </figure>
+        <figure class="nb-shot nb-reveal" style="transition-delay:.08s">
+          <img src="assets/nb/shot-teacher.jpg" alt="教师端 · 班级学情总览" loading="lazy" />
+          <figcaption><b>教师端 · 班级学情总览</b><span>完成率、典型错误自动汇总，哪些实验没掌握，一屏看清。</span></figcaption>
+        </figure>
+        <figure class="nb-shot nb-reveal" style="transition-delay:.16s">
+          <img src="assets/nb/shot-courses.jpg" alt="教师端 · 课程学习明细" loading="lazy" />
+          <figcaption><b>教师端 · 课程学习明细</b><span>哪门课多少人学、学了多久、最近什么时候学的，一张表看清。</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 课件墙：54 门 3D 课件名滚动墙 -->
+  <section class="nb-wall" aria-label="全部课件">
+    <div class="nb-wall-head wrap nb-reveal">
+      <h2><span id="nb-wall-count">54</span> 门 3D 课件 · 四大学科</h2>
+      <p>每门课都是一个独立 3D 场景，可在线打开，也可拷走双击运行、断网可用。点击任意课件直达详情。</p>
+    </div>
+    <div class="nb-wall-rows" id="nb-wall"></div>
+  </section>
+
+  <section class="wrap" style="position:relative;z-index:1">
+    <div class="band" id="home-band"></div>
+  </section>
+
+  <!-- 底部 CTA -->
+  <section class="nb-cta">
+    <div class="wrap nb-reveal">
+      <h2>即刻开启<span class="grad">启学三维</span></h2>
+      <p>免费、开源、离线可用。学生打开浏览器就能做实验，教师打开工作台就能看学情。</p>
+      <div class="cta" id="nb-cta-btns">
+        <a class="btn primary" onclick="showView('library')">进入课程库</a>
+        <a class="btn ghost" onclick="showView('login')">教师端登录</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== 视图：课程库 ===================== -->
+<main id="view-library" class="view">
+  <div class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="k">LIBRARY</div>
+        <h2>课程库</h2>
+        <p>每门课都是一个独立 3D 场景：可在线打开，也可单独拷走双击运行、断网可用。</p>
+      </div>
+      <div class="toolbar">
+        <div class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="search-input" placeholder="搜索实验名称 / 知识点" oninput="renderLibrary()">
+        </div>
+        <div class="chips" id="library-chips"></div>
+      </div>
+      <div class="grid" id="library-grid"></div>
+      <p id="library-empty" class="empty" style="display:none">没有匹配的课程，换个关键词试试。</p>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== 视图：实验详情 ===================== -->
+<main id="view-detail" class="view">
+  <div class="detail" id="detail-box"></div>
+</main>
+
+<!-- ===================== 视图：我的记录 ===================== -->
+<main id="view-records" class="view">
+  <div class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="k">MY RECORDS</div>
+        <h2>学习记录</h2>
+        <p id="rec-sub">打开任何一门课都会自动记录学习时长与次数。</p>
+      </div>
+      <div class="stat-row" id="rec-stats"></div>
+      <div class="panel" id="rec-panel"></div>
+      <div class="actions">
+        <button class="btn ghost small" onclick="exportRecords()">导出 JSON</button>
+        <button class="btn danger small" onclick="clearRecords()">清空我的记录</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== 视图：我的 ===================== -->
+<main id="view-me" class="view">
+  <div class="page">
+    <div class="wrap" id="me-body"></div>
+  </div>
+</main>
+
+<!-- ===================== 视图：班级（教师=管理 / 学生=加入） ===================== -->
+<main id="view-classes" class="view">
+  <div class="page">
+    <div class="wrap" id="classes-body"></div>
+  </div>
+</main>
+
+<!-- ===================== 视图：教师端 学情看板 ===================== -->
+<main id="view-teacher" class="view">
+  <div class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="k">TEACHER</div>
+        <h2>班级学情</h2>
+        <p>汇总班级成员的课程学习记录：学习人次、总时长、学科分布与每名学生明细，可一键导出存档。</p>
+      </div>
+      <div class="note" id="mode-note">正在检测服务器…</div>
+      <div class="stat-row" id="t-stats"></div>
+      <div class="panel" style="padding:18px 20px;margin-bottom:16px" id="t-subject"></div>
+      <div class="panel" style="margin-bottom:16px" id="t-students"></div>
+      <div class="panel" id="t-table"></div>
+      <div class="actions">
+        <button class="btn ghost small" onclick="exportRecords()">导出 JSON 存档</button>
+        <button class="btn ghost small" onclick="exportCSV()">导出 CSV（Excel）</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== 视图：登录 / 注册 ===================== -->
+<main id="view-login" class="view">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2 id="auth-title">登录启学三维</h2>
+      <div class="sub" id="auth-sub">选择身份，使用对应账号进入你的学习空间</div>
+      <div class="role-tabs">
+        <button id="tab-student" class="on" onclick="setAuthRole('student')">🎓 学生端</button>
+        <button id="tab-teacher" onclick="setAuthRole('teacher')">👩‍🏫 教师端</button>
+      </div>
+      <div id="form-login">
+        <div class="field"><label id="login-account-label">学号</label><input id="login-account" placeholder="请输入学号"></div>
+        <div class="field"><label>密码</label><input id="login-pwd" type="password" placeholder="请输入密码"></div>
+        <button class="btn primary auth-btn" onclick="doLogin()">登 录</button>
+        <div class="auth-err" id="login-err"></div>
+        <div class="auth-alt">没有账号？<a onclick="toggleAuthForm(true)">注册新账号</a></div>
+        <div class="demo-hint" id="demo-hint">
+          演示账号：学生 <b>202400000001</b> ／ 教师 <b>13900000000</b>，默认密码均为 <b>Qixue@2026</b>。<br>首次登录后须修改密码。
+        </div>
+      </div>
+      <div id="form-register" style="display:none">
+        <div class="field"><label id="reg-account-label">学号</label><input id="reg-account" placeholder="请设置学号（4-20 位数字或字母）"></div>
+        <div class="field"><label>姓名</label><input id="reg-name" placeholder="请输入真实姓名"></div>
+        <div class="field"><label>设置密码（≥6 位）</label><input id="reg-pwd" type="password" placeholder="设置登录密码"></div>
+        <div class="field"><label>确认密码</label><input id="reg-pwd2" type="password" placeholder="再次输入密码"></div>
+        <button class="btn primary auth-btn" onclick="doRegister()">注 册</button>
+        <div class="auth-err" id="reg-err"></div>
+        <div class="auth-alt">已有账号？<a onclick="toggleAuthForm(false)">返回登录</a></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== 视图：修改密码（首次登录强制） ===================== -->
+<main id="view-changepw" class="view">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>修改初始密码</h2>
+      <div class="sub" id="cp-sub">检测到你仍在使用初始密码，为了账号安全，请先设置新密码</div>
+      <div class="field"><label>新密码（≥6 位）</label><input id="cp-new" type="password" placeholder="请输入新密码"></div>
+      <div class="field"><label>确认新密码</label><input id="cp-new2" type="password" placeholder="再次输入新密码"></div>
+      <button class="btn primary auth-btn" onclick="doChangePw()">确认修改</button>
+      <div class="auth-err" id="cp-err"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== 视图：关于 ===================== -->
+<main id="view-about" class="view">
+  <div class="page">
+    <div class="wrap">
+      <div class="page-head"><div class="k">ABOUT</div><h2>关于启学三维</h2></div>
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>这是什么</h3>
+          <p>启学三维（QiXue 3D Lab）是一个免费、开源的中学 3D 科学课堂：把课本里抽象的过程做成可拖动、可调参、逐步引导的实时 3D 实验。每门课 6～9 步教学路径，末尾带引导问题或考核，适合课堂投屏与自主探究。</p>
+          <ul>
+            <li>纯前端、无需安装：每门课一个 HTML，双击即开</li>
+            <li>断网可用：全部资源内嵌，适合机房与弱网环境</li>
+            <li>实时交互：拖动旋转、滑杆调参、公式与现象联动</li>
+            <li>学生端 / 教师端：登录后学习留痕，教师可管理班级与学情</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>账号与班级</h3>
+          <ul>
+            <li>学生端：使用<b>学号</b>登录；教师端：使用<b>手机号</b>登录</li>
+            <li>新账号初始密码为 <b>Qixue@2026</b>，首次登录后必须修改</li>
+            <li>教师创建班级后获得 <b>邀请码</b>，学生在「我的班级」输入即可加入</li>
+            <li>教师可查看成员、移除学生、重命名班级、重置邀请码</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>使用方法</h3>
+          <ul>
+            <li>双击 <b>启动系统.bat</b>，浏览器会自动打开并进入在线模式</li>
+            <li>登录后在课程库点击任意课程卡片，查看详情并进入 3D 课件</li>
+            <li>课件内：鼠标拖动旋转视角，滚轮缩放，按步骤操作</li>
+            <li>「学习记录」查看个人时长，「班级学情」导出报表</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>来源与许可</h3>
+          <p>本站 3D 课件与首页「带电粒子在匀强磁场中运动」实时 3D 演示基于开源项目「铜匠实验室 Tongjiang Lab」（CC BY-NC 4.0）整理与本地化部署，在此致谢原作者；界面、账号与班级系统为启学三维本地实现（Java + MySQL 后端）。</p>
+          <ul>
+            <li>课件内容：CC BY-NC 4.0（署名 · 非商业使用）</li>
+            <li>内置 three.js：MIT License</li>
+            <li>仅限教学等非商业用途使用</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>启学三维 QiXue 3D Lab · 免费开源的中学 3D 科学课堂</span>
+    <span>课件内容 CC BY-NC 4.0 · 仅供非商业教学使用</span>
+  </div>
+</footer>
+
+<!-- ===================== 移动端底部 Tab ===================== -->
+<nav class="tabbar" id="tabbar">
+  <div class="tab on" data-tab="home" onclick="showView('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>
+    <span>首页</span>
+  </div>
+  <div class="tab" data-tab="library" onclick="showView('library')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 4v5"/></svg>
+    <span>课程</span>
+  </div>
+  <div class="tab" data-tab="records" id="tab-third" onclick="showView('records')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9m6 10V5m6 14v-7"/><path d="M2 21h20"/></svg>
+    <span>记录</span>
+  </div>
+  <div class="tab" data-tab="me" onclick="showView('me')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+    <span>我的</span>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
